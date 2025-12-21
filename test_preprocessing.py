@@ -8,10 +8,15 @@ import os
 import cv2
 import numpy as np
 
-# Add current directory to path
-sys.path.insert(0, os.path.dirname(__file__))
-
-from image_preprocessing import ImagePreprocessor
+# Import preprocessing module with error handling
+try:
+    from image_preprocessing import ImagePreprocessor
+except ImportError:
+    # If running from a different directory, try to import from script location
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    from image_preprocessing import ImagePreprocessor
 
 
 def test_preprocessor_init():

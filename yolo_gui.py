@@ -13,7 +13,15 @@ import os
 import time
 import threading
 from typing import Optional, Dict, List
-from image_preprocessing import ImagePreprocessor
+
+# Import preprocessing module with error handling
+try:
+    from image_preprocessing import ImagePreprocessor
+    PREPROCESSING_AVAILABLE = True
+except ImportError:
+    PREPROCESSING_AVAILABLE = False
+    print("Warning: image_preprocessing module not found. Preprocessing features will be disabled.")
+    ImagePreprocessor = None
 
 
 class YOLOGui:
@@ -52,8 +60,15 @@ class YOLOGui:
         # Set minimum window size
         self.root.minsize(1200, 700)
         
-        # Initialize preprocessor
-        self.preprocessor = ImagePreprocessor(self.config.get('preprocessing', {}))
+        # Initialize preprocessor if available
+        if PREPROCESSING_AVAILABLE:
+            self.preprocessor = ImagePreprocessor(self.config.get('preprocessing', {}))
+        else:
+            self.preprocessor = None
+            messagebox.showwarning(
+                "Preprocessing Unavailable",
+                "Image preprocessing module not found. Preprocessing features will be disabled."
+            )
     
     def load_config(self):
         """Load configuration from config.json."""
@@ -450,23 +465,26 @@ class YOLOGui:
             # Apply preprocessing if enabled
             preprocess_report = None
             if self.preprocess_enabled_var.get():
-                self.log_result("\nApplying preprocessing...")
-                
-                # Update preprocessor config
-                self.preprocessor.config.update({
-                    'clahe_enabled': self.clahe_var.get(),
-                    'noise_reduction_enabled': self.noise_var.get(),
-                    'auto_brightness_enabled': self.brightness_var.get(),
-                    'quality_threshold': self.quality_var.get()
-                })
-                
-                image, preprocess_report = self.preprocessor.preprocess(image)
-                
-                if preprocess_report.get('rejected', False):
-                    self.log_result(f"Image rejected: {preprocess_report['reason']}")
-                    return
-                
-                self.log_result(f"Quality score: {preprocess_report['final_quality']['overall_score']:.1f}/100")
+                if self.preprocessor is None:
+                    self.log_result("Warning: Preprocessing requested but not available")
+                else:
+                    self.log_result("\nApplying preprocessing...")
+                    
+                    # Update preprocessor config
+                    self.preprocessor.config.update({
+                        'clahe_enabled': self.clahe_var.get(),
+                        'noise_reduction_enabled': self.noise_var.get(),
+                        'auto_brightness_enabled': self.brightness_var.get(),
+                        'quality_threshold': self.quality_var.get()
+                    })
+                    
+                    image, preprocess_report = self.preprocessor.preprocess(image)
+                    
+                    if preprocess_report.get('rejected', False):
+                        self.log_result(f"Image rejected: {preprocess_report['reason']}")
+                        return
+                    
+                    self.log_result(f"Quality score: {preprocess_report['final_quality']['overall_score']:.1f}/100")
             
             # Run YOLO detection
             self.log_result("Running object detection...")
@@ -598,7 +616,8 @@ class YOLOGui:
         layer_names = self.net.getLayerNames()
         try:
             return [layer_names[i - 1] for i in self.net.getUnconnectedOutLayers()]
-        except:
+        except (TypeError, IndexError):
+            # Handle different OpenCV versions
             return [layer_names[i[0] - 1] for i in self.net.getUnconnectedOutLayers()]
     
     def get_class_color(self, class_id):
