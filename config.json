@@ -1,0 +1,44 @@
+{
+  "detection": {
+    "confidence_threshold": 0.5,
+    "nms_threshold": 0.4,
+    "show_boxes": true,
+    "show_confidence": true
+  },
+  "preprocessing": {
+    "enabled": false,
+    "clahe_enabled": true,
+    "clahe_clip_limit": 2.0,
+    "clahe_tile_grid_size": [8, 8],
+    "noise_reduction_enabled": true,
+    "noise_reduction_method": "bilateral",
+    "bilateral_d": 9,
+    "bilateral_sigma_color": 75,
+    "bilateral_sigma_space": 75,
+    "gaussian_kernel_size": [5, 5],
+    "median_kernel_size": 5,
+    "auto_brightness_enabled": true,
+    "quality_threshold": 30,
+    "reject_poor_quality": false
+  },
+  "resizing": {
+    "target_size": [416, 416],
+    "strategy": "fit",
+    "padding_color": [0, 0, 0]
+  },
+  "gui": {
+    "window_width": 1200,
+    "window_height": 700,
+    "preview_width": 400,
+    "preview_height": 400,
+    "default_image_dir": ".",
+    "show_original": true,
+    "show_processed": true
+  },
+  "output": {
+    "save_annotated": true,
+    "save_report": true,
+    "report_format": "json",
+    "output_dir": "output"
+  }
+}
