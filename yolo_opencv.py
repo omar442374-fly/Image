@@ -2,6 +2,7 @@
 # Object Detection - YOLOv3 - OpenCV (Fixed)
 # Based on: Arun Ponnusamy (2018)
 # Fixes: Windows paths, imread(None), safety checks
+# Enhanced with image preprocessing support
 #############################################
 
 import cv2
@@ -9,6 +10,14 @@ import argparse
 import numpy as np
 import os
 import sys
+
+# Import preprocessing module if available
+try:
+    from image_preprocessing import ImagePreprocessor
+    PREPROCESSING_AVAILABLE = True
+except ImportError:
+    PREPROCESSING_AVAILABLE = False
+    print("Warning: image_preprocessing module not found. Preprocessing disabled.")
 
 # -----------------------------
 # Argument parsing
@@ -18,6 +27,8 @@ ap.add_argument("-i", "--image", required=True, help="Path to input image")
 ap.add_argument("-c", "--config", required=True, help="Path to YOLO config file")
 ap.add_argument("-w", "--weights", required=True, help="Path to YOLO weights file")
 ap.add_argument("-cl", "--classes", required=True, help="Path to class names file")
+ap.add_argument("--preprocess", action="store_true", help="Enable image preprocessing before detection")
+ap.add_argument("--show-quality", action="store_true", help="Show image quality metrics")
 args = ap.parse_args()
 
 # -----------------------------
@@ -51,6 +62,35 @@ if image is None:
     print("ERROR: OpenCV failed to decode the image.")
     sys.exit(1)
 
+# -----------------------------
+# Apply preprocessing if enabled
+# -----------------------------
+if args.preprocess and PREPROCESSING_AVAILABLE:
+    print("Applying image preprocessing...")
+    preprocessor = ImagePreprocessor()
+    
+    # Show initial quality if requested
+    if args.show_quality:
+        initial_quality = preprocessor.assess_quality(image)
+        print(f"Initial quality score: {initial_quality['overall_score']:.1f}/100")
+        print(f"Blur score: {initial_quality['blur_score']:.2f}")
+        print(f"Brightness: {initial_quality['brightness']['mean']:.1f} ({initial_quality['brightness']['category']})")
+    
+    # Preprocess image
+    processed_image, report = preprocessor.preprocess(image)
+    
+    if report.get('rejected', False):
+        print(f"ERROR: Image rejected - {report['reason']}")
+        print(f"Quality score: {report['initial_quality']['overall_score']:.1f}/100")
+        sys.exit(1)
+    
+    # Use preprocessed image for detection
+    image = processed_image
+    
+    print(f"Preprocessing complete. Quality improved by {report['improvement']} points.")
+    print(f"Final quality score: {report['final_quality']['overall_score']:.1f}/100")
+elif args.preprocess and not PREPROCESSING_AVAILABLE:
+    print("WARNING: Preprocessing requested but module not available. Continuing without preprocessing.")
 
 Height, Width = image.shape[:2]
 scale = 0.00392
